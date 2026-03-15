@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=Lato:wght@300;400;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap');
 @import "tailwindcss";
 
 @plugin "@tailwindcss/typography";
@@ -7,8 +7,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: 'Inter', sans-serif;
-  --font-serif: 'Cormorant Garamond', serif;
+  --font-sans: 'Lato', sans-serif;
+  --font-serif: 'Playfair Display', serif;
+  --font-elegant: 'Cormorant Garamond', serif;
 
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
@@ -45,39 +46,45 @@
 }
 
 :root {
-  /* Rich Literary Dark Mode */
-  --background: 0 0% 5%; /* #0d0d0d */
-  --foreground: 45 20% 90%; /* Soft warm off-white */
-  
-  --card: 0 0% 8%; /* Slightly lighter than bg */
-  --card-foreground: 45 20% 90%;
-  
-  --popover: 0 0% 8%;
-  --popover-foreground: 45 20% 90%;
-  
-  /* Warm Amber/Gold Primary */
-  --primary: 38 92% 50%; /* #f59e0b */
-  --primary-foreground: 0 0% 9%;
-  
-  --secondary: 0 0% 12%;
-  --secondary-foreground: 45 20% 90%;
-  
-  --muted: 0 0% 15%;
-  --muted-foreground: 45 10% 60%;
-  
-  --accent: 38 92% 50%;
-  --accent-foreground: 0 0% 9%;
-  
-  --destructive: 0 84% 60%;
-  --destructive-foreground: 0 0% 100%;
+  /* Warm Literary Light Mode — inspired by beloved independent bookshops */
 
-  --border: 0 0% 18%;
-  --input: 0 0% 15%;
-  --ring: 38 92% 50%;
+  /* Warm parchment/ivory background */
+  --background: 38 60% 97%;        /* #FAF6EE — warm cream */
+  --foreground: 20 25% 14%;        /* #271A10 — rich dark espresso */
+  
+  /* Card surface: slightly warmer cream */
+  --card: 38 50% 95%;              /* #F7F1E5 */
+  --card-foreground: 20 25% 14%;
+  
+  --popover: 38 50% 95%;
+  --popover-foreground: 20 25% 14%;
+  
+  /* Primary: Deep Burgundy / Wine Red — classic literary red */
+  --primary: 348 65% 35%;          /* #93203A — rich wine */
+  --primary-foreground: 38 60% 97%;
+  
+  /* Secondary: warm stone/linen */
+  --secondary: 35 30% 88%;         /* #E8DFCE — warm linen */
+  --secondary-foreground: 20 25% 14%;
+  
+  /* Muted: soft parchment */
+  --muted: 38 25% 92%;             /* #EDE6D6 */
+  --muted-foreground: 20 15% 45%;  /* warm gray */
+  
+  /* Accent: Forest Green — think bookshop ivy / reading nook */
+  --accent: 152 45% 28%;           /* #267349 — forest green */
+  --accent-foreground: 38 60% 97%;
+  
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 38 60% 97%;
+
+  --border: 35 25% 82%;            /* #D4C8B0 — warm sand border */
+  --input: 35 30% 88%;
+  --ring: 348 65% 35%;
 
   --radius: 0.75rem;
 
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 @layer base {
@@ -85,10 +92,11 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground font-sans antialiased selection:bg-primary/30 selection:text-primary-foreground;
+    @apply bg-background text-foreground font-sans antialiased;
+    background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23b8a78a' fill-opacity='0.06'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
   }
   h1, h2, h3, h4, h5, h6 {
-    @apply font-serif tracking-tight text-foreground/90;
+    @apply font-serif tracking-tight;
   }
 }
 
@@ -96,37 +104,56 @@
   .text-balance {
     text-wrap: balance;
   }
+  .font-elegant {
+    font-family: var(--font-elegant);
+  }
   .glass-panel {
-    @apply bg-card/60 backdrop-blur-xl border border-white/5 shadow-2xl;
+    @apply bg-card/80 backdrop-blur-xl border border-border shadow-lg;
   }
-  .amber-glow {
-    box-shadow: 0 0 40px -10px hsl(var(--primary) / 0.15);
+  .wine-glow {
+    box-shadow: 0 0 40px -10px hsl(var(--primary) / 0.25);
   }
-  .amber-glow-hover:hover {
-    box-shadow: 0 0 50px -5px hsl(var(--primary) / 0.25);
+  .wine-glow-hover:hover {
+    box-shadow: 0 0 50px -5px hsl(var(--primary) / 0.4);
+  }
+  .green-glow {
+    box-shadow: 0 0 30px -8px hsl(var(--accent) / 0.2);
+  }
+  .book-shadow {
+    box-shadow:
+      2px 4px 8px rgba(39, 26, 16, 0.18),
+      6px 12px 24px rgba(39, 26, 16, 0.12);
+  }
+  .book-shadow-hover:hover {
+    box-shadow:
+      4px 8px 20px rgba(39, 26, 16, 0.22),
+      10px 20px 40px rgba(39, 26, 16, 0.15);
   }
   
-  /* Custom scrollbar for a polished look */
   ::-webkit-scrollbar {
     width: 8px;
     height: 8px;
   }
   ::-webkit-scrollbar-track {
-    @apply bg-transparent;
+    background: hsl(var(--muted));
   }
   ::-webkit-scrollbar-thumb {
-    @apply bg-border rounded-full hover:bg-muted-foreground transition-colors;
+    background: hsl(var(--border));
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.5);
   }
 }
 
-/* Leaflet dark mode overrides */
+/* Leaflet overrides for light mode */
 .leaflet-container {
-  background: hsl(var(--card)) !important;
+  background: hsl(var(--muted)) !important;
   font-family: var(--font-sans) !important;
 }
 .leaflet-popup-content-wrapper, .leaflet-popup-tip {
   background: hsl(var(--card)) !important;
   color: hsl(var(--foreground)) !important;
   border: 1px solid hsl(var(--border));
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5) !important;
+  box-shadow: 0 8px 24px rgba(39, 26, 16, 0.15) !important;
 }
