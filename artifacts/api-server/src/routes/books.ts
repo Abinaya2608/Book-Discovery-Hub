@@ -3,6 +3,7 @@ import { db, booksTable, reviewsTable, usersTable, inventoryTable, bookstoresTab
 import { eq, ilike, or, desc, sql, and } from "drizzle-orm";
 import { requireAuth, requireRole, optionalAuth, AuthRequest } from "../lib/auth.js";
 import { CreateBookBody as CreateBookBodySchema } from "@workspace/api-zod";
+import { searchOpenLibrary, fetchOLWorkDetail, type OLBook } from "../lib/open-library.js";
 
 const router = Router();
 
@@ -56,6 +57,90 @@ router.get("/", async (req, res) => {
     page,
     totalPages: Math.ceil(Number(count) / limit),
   });
+});
+
+router.get("/search-worldwide", async (req, res) => {
+  const query = (req.query.q as string || "").trim();
+  if (!query) {
+    res.json({ localBooks: [], externalBooks: [], total: 0 });
+    return;
+  }
+  const limit = Math.min(40, Number(req.query.limit) || 20);
+
+  const [localBooks, olBooks] = await Promise.all([
+    db.select().from(booksTable).where(
+      or(
+        ilike(booksTable.title, `%${query}%`),
+        ilike(booksTable.author, `%${query}%`)
+      )!
+    ).orderBy(desc(booksTable.trendingScore)).limit(20),
+    searchOpenLibrary(query, limit).catch(() => [] as OLBook[]),
+  ]);
+
+  const localIsbns   = new Set(localBooks.map(b => b.isbn).filter(Boolean));
+  const localOlids   = new Set(localBooks.map(b => (b as any).olid).filter(Boolean));
+  const localTitles  = new Set(localBooks.map(b => b.title.toLowerCase()));
+
+  const externalBooks = olBooks.filter(b => {
+    if (b.isbn && localIsbns.has(b.isbn)) return false;
+    if (localOlids.has(b.olid)) return false;
+    if (localTitles.has(b.title.toLowerCase())) return false;
+    return true;
+  });
+
+  res.json({
+    localBooks,
+    externalBooks,
+    total: localBooks.length + externalBooks.length,
+  });
+});
+
+router.post("/import", async (req, res) => {
+  const { olid, title, author, coverImage, publicationYear, genres, tags, isbn, description, averageRating, reviewCount } = req.body as OLBook & { olid: string };
+  if (!olid || !title || !author) {
+    res.status(400).json({ error: "olid, title, and author are required" });
+    return;
+  }
+
+  const existing = await db.select().from(booksTable).where(
+    or(
+      sql`${booksTable}.olid = ${olid}`,
+      isbn ? and(eq(booksTable.isbn, isbn)) : undefined,
+      and(ilike(booksTable.title, title), ilike(booksTable.author, author)),
+    )!
+  ).limit(1);
+
+  if (existing.length > 0) {
+    res.json({ book: existing[0], imported: false });
+    return;
+  }
+
+  let finalDescription = description;
+  if (!finalDescription) {
+    try {
+      const detail = await fetchOLWorkDetail(olid);
+      finalDescription = detail.description ?? null;
+    } catch {
+      finalDescription = null;
+    }
+  }
+
+  const [book] = await db.insert(booksTable).values({
+    title,
+    author,
+    description: finalDescription ?? undefined,
+    genres: genres ?? [],
+    tags: tags ?? [],
+    publicationYear: publicationYear ?? undefined,
+    isbn: isbn ?? undefined,
+    coverImage: coverImage ?? undefined,
+    averageRating: averageRating ?? 0,
+    reviewCount: reviewCount ?? 0,
+    trendingScore: 0,
+    olid,
+  } as any).returning();
+
+  res.status(201).json({ book, imported: true });
 });
 
 router.post("/", requireAuth, requireRole("admin"), async (req: AuthRequest, res) => {

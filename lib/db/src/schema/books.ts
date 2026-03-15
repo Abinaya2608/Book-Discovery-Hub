@@ -24,6 +24,7 @@ export const booksTable = pgTable(
     isbn: varchar("isbn", { length: 20 }),
     coverImage: text("cover_image"),
     ebookLink: text("ebook_link"),
+    olid: varchar("olid", { length: 50 }),
     averageRating: real("average_rating").notNull().default(0),
     reviewCount: integer("review_count").notNull().default(0),
     trendingScore: real("trending_score").notNull().default(0),
