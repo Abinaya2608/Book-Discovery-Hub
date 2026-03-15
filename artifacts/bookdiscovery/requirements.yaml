@@ -1,0 +1,29 @@
+packages:
+  "framer-motion": "For smooth page transitions and micro-interactions"
+  "recharts": "For bookstore analytics dashboard and taste profile charts"
+  "lucide-react": "Beautiful consistent iconography"
+  "clsx": "Utility for constructing className strings conditionally"
+  "tailwind-merge": "Utility for merging tailwind classes safely"
+  "react-leaflet": "For bookstore locator map"
+  "leaflet": "Core map library"
+  "@types/leaflet": "Types for Leaflet"
+  "date-fns": "For formatting review and book dates"
+
+images:
+  - path: "artifacts/bookdiscovery/public/images/hero-library.png"
+    description: "A moody, luxurious grand library at night, lit by warm amber reading lamps, towering bookshelves fading into shadow, editorial magazine photography style, 8k resolution."
+    aspect_ratio: "16:9"
+  - path: "artifacts/bookdiscovery/public/images/auth-bg.png"
+    description: "Close up macro shot of an antique book's golden embossed spine and textured leather cover under dramatic spotlighting, dark background, luxury aesthetic."
+    aspect_ratio: "3:4"
+  - path: "artifacts/bookdiscovery/public/images/book-placeholder.png"
+    description: "A minimalist, elegant dark charcoal book cover with subtle gold geometric foil stamping, no text, moody studio lighting."
+    aspect_ratio: "3:4"
+  - path: "artifacts/bookdiscovery/public/images/avatar-placeholder.png"
+    description: "An elegant, mysterious silhouette portrait of a person reading against a dark warm amber lit background, soft focus."
+    aspect_ratio: "1:1"
+
+notes:
+  - "The app uses a dark 'literary' theme with warm amber/gold accents."
+  - "Using global fetch override in main.tsx to inject JWT tokens into all Orval-generated api calls from @workspace/api-client-react."
+  - "Using wouter for routing."

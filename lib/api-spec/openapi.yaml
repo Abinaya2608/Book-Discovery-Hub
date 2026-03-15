@@ -1,22 +1,39 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: BookDiscovery API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: books
+    description: Book operations
+  - name: reviews
+    description: Review operations
+  - name: bookstores
+    description: Bookstore operations
+  - name: users
+    description: User operations
+  - name: ai
+    description: AI operations
+  - name: readingLists
+    description: Reading list operations
+  - name: notifications
+    description: Notification operations
+  - name: admin
+    description: Admin operations
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +41,1828 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # AUTH
+  /auth/register:
+    post:
+      operationId: registerUser
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterUserBody"
+      responses:
+        "201":
+          description: User registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: loginUser
+      tags: [auth]
+      summary: Login user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginUserBody"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/me:
+    get:
+      operationId: getCurrentUser
+      tags: [auth]
+      summary: Get current authenticated user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /auth/profile:
+    put:
+      operationId: updateProfile
+      tags: [auth]
+      summary: Update user profile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProfileBody"
+      responses:
+        "200":
+          description: Profile updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  # BOOKS
+  /books:
+    get:
+      operationId: getBooks
+      tags: [books]
+      summary: List books with optional filters
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: genre
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            enum: [trending, newest, rating, title]
+      responses:
+        "200":
+          description: List of books
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookListResponse"
+
+    post:
+      operationId: createBook
+      tags: [books]
+      summary: Create a new book (admin only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBookBody"
+      responses:
+        "201":
+          description: Book created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Book"
+
+  /books/{id}:
+    get:
+      operationId: getBook
+      tags: [books]
+      summary: Get a single book by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Book details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookDetail"
+        "404":
+          description: Book not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+    put:
+      operationId: updateBook
+      tags: [books]
+      summary: Update a book (admin only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBookBody"
+      responses:
+        "200":
+          description: Book updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Book"
+
+  /books/{id}/trending:
+    get:
+      operationId: getBookTrendingScore
+      tags: [books]
+      summary: Get a book's trending score
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Trending info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrendingScore"
+
+  /books/trending:
+    get:
+      operationId: getTrendingBooks
+      tags: [books]
+      summary: Get currently trending books
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: Trending books
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookListResponse"
+
+  # REVIEWS
+  /reviews:
+    post:
+      operationId: createReview
+      tags: [reviews]
+      summary: Create a review for a book
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReviewBody"
+      responses:
+        "201":
+          description: Review created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Review"
+
+  /reviews/{bookId}:
+    get:
+      operationId: getReviewsByBook
+      tags: [reviews]
+      summary: Get reviews for a book
+      parameters:
+        - name: bookId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: Reviews for a book
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewListResponse"
+
+  /reviews/{id}/like:
+    post:
+      operationId: likeReview
+      tags: [reviews]
+      summary: Like a review
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Like toggled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LikeResponse"
+
+  /reviews/{id}/comments:
+    get:
+      operationId: getReviewComments
+      tags: [reviews]
+      summary: Get comments on a review
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Comments
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommentListResponse"
+
+    post:
+      operationId: addReviewComment
+      tags: [reviews]
+      summary: Add a comment to a review
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCommentBody"
+      responses:
+        "201":
+          description: Comment added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Comment"
+
+  /reviews/{id}:
+    put:
+      operationId: updateReview
+      tags: [reviews]
+      summary: Update a review
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateReviewBody"
+      responses:
+        "200":
+          description: Review updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Review"
+
+    delete:
+      operationId: deleteReview
+      tags: [reviews]
+      summary: Delete a review
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Review deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  # BOOKSTORES
+  /bookstores:
+    get:
+      operationId: getBookstores
+      tags: [bookstores]
+      summary: List bookstores
+      parameters:
+        - name: lat
+          in: query
+          schema:
+            type: number
+        - name: lng
+          in: query
+          schema:
+            type: number
+        - name: radius
+          in: query
+          schema:
+            type: number
+            default: 25
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: List of bookstores
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookstoreListResponse"
+
+    post:
+      operationId: createBookstore
+      tags: [bookstores]
+      summary: Create a bookstore profile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBookstoreBody"
+      responses:
+        "201":
+          description: Bookstore created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Bookstore"
+
+  /bookstores/{id}:
+    get:
+      operationId: getBookstore
+      tags: [bookstores]
+      summary: Get bookstore details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Bookstore details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookstoreDetail"
+
+    put:
+      operationId: updateBookstore
+      tags: [bookstores]
+      summary: Update bookstore profile
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBookstoreBody"
+      responses:
+        "200":
+          description: Bookstore updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Bookstore"
+
+  /bookstores/{id}/inventory:
+    get:
+      operationId: getBookstoreInventory
+      tags: [bookstores]
+      summary: Get inventory for a bookstore
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Inventory list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryListResponse"
+
+    post:
+      operationId: updateInventory
+      tags: [bookstores]
+      summary: Add or update inventory item
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateInventoryBody"
+      responses:
+        "200":
+          description: Inventory updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryItem"
+
+  /bookstores/{id}/analytics:
+    get:
+      operationId: getBookstoreAnalytics
+      tags: [bookstores]
+      summary: Get AI analytics for a bookstore
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Bookstore analytics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookstoreAnalytics"
+
+  /bookstores/{bookstoreId}/books/{bookId}/availability:
+    get:
+      operationId: checkBookAvailability
+      tags: [bookstores]
+      summary: Check book availability at a bookstore
+      parameters:
+        - name: bookstoreId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: bookId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Availability info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AvailabilityResponse"
+
+  # USERS
+  /users/{id}:
+    get:
+      operationId: getUserProfile
+      tags: [users]
+      summary: Get a user's public profile
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+
+  /users/{id}/follow:
+    post:
+      operationId: followUser
+      tags: [users]
+      summary: Follow or unfollow a user
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Follow toggled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FollowResponse"
+
+  /users/{id}/reviews:
+    get:
+      operationId: getUserReviews
+      tags: [users]
+      summary: Get reviews by a user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+      responses:
+        "200":
+          description: User reviews
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewListResponse"
+
+  # READING LISTS
+  /reading-lists:
+    get:
+      operationId: getMyReadingLists
+      tags: [readingLists]
+      summary: Get current user's reading lists
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Reading lists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadingListListResponse"
+
+    post:
+      operationId: createReadingList
+      tags: [readingLists]
+      summary: Create a reading list
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReadingListBody"
+      responses:
+        "201":
+          description: Reading list created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadingList"
+
+  /reading-lists/{id}/books:
+    post:
+      operationId: addBookToReadingList
+      tags: [readingLists]
+      summary: Add a book to a reading list
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddBookToListBody"
+      responses:
+        "200":
+          description: Book added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+    delete:
+      operationId: removeBookFromReadingList
+      tags: [readingLists]
+      summary: Remove a book from a reading list
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddBookToListBody"
+      responses:
+        "200":
+          description: Book removed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  # NOTIFICATIONS
+  /notifications:
+    get:
+      operationId: getNotifications
+      tags: [notifications]
+      summary: Get user notifications
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: unreadOnly
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationListResponse"
+
+  /notifications/read-all:
+    post:
+      operationId: markAllNotificationsRead
+      tags: [notifications]
+      summary: Mark all notifications as read
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Notifications marked read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  # AI
+  /ai/search:
+    post:
+      operationId: semanticSearch
+      tags: [ai]
+      summary: AI-powered semantic book search
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SemanticSearchBody"
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookListResponse"
+
+  /ai/recommendations:
+    get:
+      operationId: getAiRecommendations
+      tags: [ai]
+      summary: Get AI book recommendations for current user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Recommendations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecommendationsResponse"
+
+  /ai/taste-profile:
+    get:
+      operationId: getTasteProfile
+      tags: [ai]
+      summary: Get user's AI taste profile
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Taste profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TasteProfileResponse"
+
+  /ai/chat:
+    post:
+      operationId: chatWithBookGuide
+      tags: [ai]
+      summary: Chat with BookGuide AI assistant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatBody"
+      responses:
+        "200":
+          description: AI response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatResponse"
+
+  # ADMIN
+  /admin/users:
+    get:
+      operationId: adminGetUsers
+      tags: [admin]
+      summary: Admin - list all users
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: All users
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUserListResponse"
+
+  /admin/users/{id}:
+    put:
+      operationId: adminUpdateUser
+      tags: [admin]
+      summary: Admin - update user (ban, change role)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUpdateUserBody"
+      responses:
+        "200":
+          description: User updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /admin/reviews:
+    get:
+      operationId: adminGetReviews
+      tags: [admin]
+      summary: Admin - list reviews for moderation
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+      responses:
+        "200":
+          description: All reviews
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewListResponse"
+
+  /admin/reviews/{id}:
+    delete:
+      operationId: adminDeleteReview
+      tags: [admin]
+      summary: Admin - delete a review
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Review deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /admin/bookstores:
+    get:
+      operationId: adminGetBookstores
+      tags: [admin]
+      summary: Admin - list all bookstores
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: All bookstores
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookstoreListResponse"
+
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
   schemas:
     HealthStatus:
       type: object
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      required: [error]
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required: [success]
+
+    LikeResponse:
+      type: object
+      properties:
+        liked:
+          type: boolean
+        likeCount:
+          type: integer
+      required: [liked, likeCount]
+
+    FollowResponse:
+      type: object
+      properties:
+        following:
+          type: boolean
+        followerCount:
+          type: integer
+      required: [following, followerCount]
+
+    AvailabilityResponse:
+      type: object
+      properties:
+        available:
+          type: boolean
+        quantity:
+          type: integer
+        price:
+          type: number
+      required: [available, quantity]
+
+    # AUTH
+    RegisterUserBody:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+        role:
+          type: string
+          enum: [reader, bookstore, admin]
+          default: reader
+      required: [name, email, password]
+
+    LoginUserBody:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required: [email, password]
+
+    UpdateProfileBody:
+      type: object
+      properties:
+        name:
+          type: string
+        bio:
+          type: string
+        avatarUrl:
+          type: string
+        favoriteGenres:
+          type: array
+          items:
+            type: string
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+      required: [token, user]
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [reader, bookstore, admin]
+        bio:
+          type: string
+          nullable: true
+        avatarUrl:
+          type: string
+          nullable: true
+        favoriteGenres:
+          type: array
+          items:
+            type: string
+        isBanned:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, name, email, role, isBanned, createdAt]
+
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        bio:
+          type: string
+          nullable: true
+        avatarUrl:
+          type: string
+          nullable: true
+        favoriteGenres:
+          type: array
+          items:
+            type: string
+        reviewCount:
+          type: integer
+        followerCount:
+          type: integer
+        followingCount:
+          type: integer
+        isFollowing:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, name, reviewCount, followerCount, followingCount, isFollowing, createdAt]
+
+    AdminUserListResponse:
+      type: object
+      properties:
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/User"
+        total:
+          type: integer
+        page:
+          type: integer
+        totalPages:
+          type: integer
+      required: [users, total, page, totalPages]
+
+    AdminUpdateUserBody:
+      type: object
+      properties:
+        isBanned:
+          type: boolean
+        role:
+          type: string
+          enum: [reader, bookstore, admin]
+
+    # BOOKS
+    Book:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        author:
+          type: string
+        description:
+          type: string
+          nullable: true
+        genres:
+          type: array
+          items:
+            type: string
+        tags:
+          type: array
+          items:
+            type: string
+        publicationYear:
+          type: integer
+          nullable: true
+        isbn:
+          type: string
+          nullable: true
+        coverImage:
+          type: string
+          nullable: true
+        ebookLink:
+          type: string
+          nullable: true
+        averageRating:
+          type: number
+        reviewCount:
+          type: integer
+        trendingScore:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, title, author, genres, tags, averageRating, reviewCount, trendingScore, createdAt]
+
+    BookDetail:
+      allOf:
+        - $ref: "#/components/schemas/Book"
+        - type: object
+          properties:
+            nearbyBookstores:
+              type: array
+              items:
+                $ref: "#/components/schemas/BookstoreAvailability"
+            userReview:
+              $ref: "#/components/schemas/Review"
+              nullable: true
+            inReadingList:
+              type: boolean
+
+    BookstoreAvailability:
+      type: object
+      properties:
+        bookstoreId:
+          type: integer
+        bookstoreName:
+          type: string
+        distance:
+          type: number
+          nullable: true
+        available:
+          type: boolean
+        quantity:
+          type: integer
+        price:
+          type: number
+          nullable: true
+      required: [bookstoreId, bookstoreName, available, quantity]
+
+    BookListResponse:
+      type: object
+      properties:
+        books:
+          type: array
+          items:
+            $ref: "#/components/schemas/Book"
+        total:
+          type: integer
+        page:
+          type: integer
+        totalPages:
+          type: integer
+      required: [books, total, page, totalPages]
+
+    CreateBookBody:
+      type: object
+      properties:
+        title:
+          type: string
+        author:
+          type: string
+        description:
+          type: string
+        genres:
+          type: array
+          items:
+            type: string
+        tags:
+          type: array
+          items:
+            type: string
+        publicationYear:
+          type: integer
+        isbn:
+          type: string
+        coverImage:
+          type: string
+        ebookLink:
+          type: string
+      required: [title, author]
+
+    TrendingScore:
+      type: object
+      properties:
+        bookId:
+          type: integer
+        score:
+          type: number
+        reviewVolume:
+          type: integer
+        sentiment:
+          type: number
+        likeCount:
+          type: integer
+        listAdditions:
+          type: integer
+      required: [bookId, score, reviewVolume, sentiment, likeCount, listAdditions]
+
+    # REVIEWS
+    Review:
+      type: object
+      properties:
+        id:
+          type: integer
+        bookId:
+          type: integer
+        userId:
+          type: integer
+        userName:
+          type: string
+        userAvatarUrl:
+          type: string
+          nullable: true
+        rating:
+          type: number
+          minimum: 1
+          maximum: 5
+        content:
+          type: string
+        aiSummary:
+          type: string
+          nullable: true
+        aiPros:
+          type: array
+          items:
+            type: string
+          nullable: true
+        aiCons:
+          type: array
+          items:
+            type: string
+          nullable: true
+        sentimentScore:
+          type: number
+          nullable: true
+        likeCount:
+          type: integer
+        commentCount:
+          type: integer
+        isLikedByUser:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, bookId, userId, userName, rating, content, likeCount, commentCount, isLikedByUser, createdAt]
+
+    ReviewListResponse:
+      type: object
+      properties:
+        reviews:
+          type: array
+          items:
+            $ref: "#/components/schemas/Review"
+        total:
+          type: integer
+        page:
+          type: integer
+        totalPages:
+          type: integer
+      required: [reviews, total, page, totalPages]
+
+    CreateReviewBody:
+      type: object
+      properties:
+        bookId:
+          type: integer
+        rating:
+          type: number
+          minimum: 1
+          maximum: 5
+        content:
+          type: string
+          minLength: 10
+      required: [bookId, rating, content]
+
+    UpdateReviewBody:
+      type: object
+      properties:
+        rating:
+          type: number
+          minimum: 1
+          maximum: 5
+        content:
+          type: string
+          minLength: 10
+
+    Comment:
+      type: object
+      properties:
+        id:
+          type: integer
+        reviewId:
+          type: integer
+        userId:
+          type: integer
+        userName:
+          type: string
+        userAvatarUrl:
+          type: string
+          nullable: true
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, reviewId, userId, userName, content, createdAt]
+
+    CommentListResponse:
+      type: object
+      properties:
+        comments:
+          type: array
+          items:
+            $ref: "#/components/schemas/Comment"
+      required: [comments]
+
+    CreateCommentBody:
+      type: object
+      properties:
+        content:
+          type: string
+          minLength: 1
+      required: [content]
+
+    # BOOKSTORES
+    Bookstore:
+      type: object
+      properties:
+        id:
+          type: integer
+        ownerId:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        address:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+          nullable: true
+        country:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        website:
+          type: string
+          nullable: true
+        logoUrl:
+          type: string
+          nullable: true
+        lat:
+          type: number
+          nullable: true
+        lng:
+          type: number
+          nullable: true
+        isVerified:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, ownerId, name, address, city, country, isVerified, createdAt]
+
+    BookstoreDetail:
+      allOf:
+        - $ref: "#/components/schemas/Bookstore"
+        - type: object
+          properties:
+            inventoryCount:
+              type: integer
+            topBooks:
+              type: array
+              items:
+                $ref: "#/components/schemas/Book"
+
+    BookstoreListResponse:
+      type: object
+      properties:
+        bookstores:
+          type: array
+          items:
+            $ref: "#/components/schemas/Bookstore"
+        total:
+          type: integer
+        page:
+          type: integer
+        totalPages:
+          type: integer
+      required: [bookstores, total, page, totalPages]
+
+    CreateBookstoreBody:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        country:
+          type: string
+        phone:
+          type: string
+        website:
+          type: string
+        logoUrl:
+          type: string
+        lat:
+          type: number
+        lng:
+          type: number
+      required: [name, address, city, country]
+
+    InventoryItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        bookstoreId:
+          type: integer
+        bookId:
+          type: integer
+        book:
+          $ref: "#/components/schemas/Book"
+        quantity:
+          type: integer
+        price:
+          type: number
+          nullable: true
+        available:
+          type: boolean
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, bookstoreId, bookId, book, quantity, available, updatedAt]
+
+    InventoryListResponse:
+      type: object
+      properties:
+        inventory:
+          type: array
+          items:
+            $ref: "#/components/schemas/InventoryItem"
+        total:
+          type: integer
+        page:
+          type: integer
+        totalPages:
+          type: integer
+      required: [inventory, total, page, totalPages]
+
+    UpdateInventoryBody:
+      type: object
+      properties:
+        bookId:
+          type: integer
+        quantity:
+          type: integer
+        price:
+          type: number
+        available:
+          type: boolean
+      required: [bookId, quantity]
+
+    BookstoreAnalytics:
+      type: object
+      properties:
+        bookstoreId:
+          type: integer
+        trendingInRegion:
+          type: array
+          items:
+            $ref: "#/components/schemas/Book"
+        predictedDemand:
+          type: array
+          items:
+            $ref: "#/components/schemas/DemandPrediction"
+        searchedBooks:
+          type: array
+          items:
+            $ref: "#/components/schemas/Book"
+        topSellers:
+          type: array
+          items:
+            $ref: "#/components/schemas/InventoryItem"
+        summary:
+          type: string
+      required: [bookstoreId, trendingInRegion, predictedDemand, searchedBooks, topSellers]
+
+    DemandPrediction:
+      type: object
+      properties:
+        book:
+          $ref: "#/components/schemas/Book"
+        predictedSales:
+          type: integer
+        confidence:
+          type: number
+        reason:
+          type: string
+      required: [book, predictedSales, confidence, reason]
+
+    # READING LISTS
+    ReadingList:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        isPublic:
+          type: boolean
+        bookCount:
+          type: integer
+        books:
+          type: array
+          items:
+            $ref: "#/components/schemas/Book"
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, userId, name, isPublic, bookCount, books, createdAt]
+
+    ReadingListListResponse:
+      type: object
+      properties:
+        readingLists:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReadingList"
+      required: [readingLists]
+
+    CreateReadingListBody:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        isPublic:
+          type: boolean
+          default: false
+      required: [name]
+
+    AddBookToListBody:
+      type: object
+      properties:
+        bookId:
+          type: integer
+      required: [bookId]
+
+    # NOTIFICATIONS
+    Notification:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        type:
+          type: string
+          enum: [like, comment, follow, recommendation, availability]
+        title:
+          type: string
+        message:
+          type: string
+        isRead:
+          type: boolean
+        link:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, userId, type, title, message, isRead, createdAt]
+
+    NotificationListResponse:
+      type: object
+      properties:
+        notifications:
+          type: array
+          items:
+            $ref: "#/components/schemas/Notification"
+        unreadCount:
+          type: integer
+        total:
+          type: integer
+        page:
+          type: integer
+        totalPages:
+          type: integer
+      required: [notifications, unreadCount, total, page, totalPages]
+
+    # AI
+    SemanticSearchBody:
+      type: object
+      properties:
+        query:
+          type: string
+        limit:
+          type: integer
+          default: 10
+      required: [query]
+
+    RecommendationsResponse:
+      type: object
+      properties:
+        forYou:
+          type: array
+          items:
+            $ref: "#/components/schemas/Book"
+        trending:
+          type: array
+          items:
+            $ref: "#/components/schemas/Book"
+        becauseYouLiked:
+          type: array
+          items:
+            $ref: "#/components/schemas/BookWithReason"
+        newReleases:
+          type: array
+          items:
+            $ref: "#/components/schemas/Book"
+      required: [forYou, trending, becauseYouLiked, newReleases]
+
+    BookWithReason:
+      type: object
+      properties:
+        book:
+          $ref: "#/components/schemas/Book"
+        reason:
+          type: string
+        basedOn:
+          type: string
+      required: [book, reason, basedOn]
+
+    TasteProfileResponse:
+      type: object
+      properties:
+        genres:
+          type: array
+          items:
+            $ref: "#/components/schemas/GenreWeight"
+        topAuthors:
+          type: array
+          items:
+            type: string
+        readingPace:
+          type: string
+        favoriteEras:
+          type: array
+          items:
+            type: string
+        summary:
+          type: string
+      required: [genres, topAuthors, summary]
+
+    GenreWeight:
+      type: object
+      properties:
+        genre:
+          type: string
+        percentage:
+          type: number
+      required: [genre, percentage]
+
+    ChatBody:
+      type: object
+      properties:
+        message:
+          type: string
+        conversationHistory:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessage"
+        userId:
+          type: integer
+          nullable: true
+      required: [message]
+
+    ChatMessage:
+      type: object
+      properties:
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+      required: [role, content]
+
+    ChatResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        suggestions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Book"
+      required: [message, suggestions]
